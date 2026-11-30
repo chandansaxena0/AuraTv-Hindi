@@ -16,7 +16,7 @@ jobs:
 
       - name: Find and Unzip Project ZIP
         run: |
-          ZIP_FILE=$(ls -1 *.zip | head -n 1)
+          ZIP_FILE=$(ls -1t *.zip | head -n 1)
           if [ -z "$ZIP_FILE" ]; then
             echo "Error: Repository root mein koi .zip file nahi mili!"
             exit 1
@@ -28,7 +28,7 @@ jobs:
 
           SETTINGS_FILE=$(find extracted -maxdepth 3 \( -name 'settings.gradle.kts' -o -name 'settings.gradle' \) | head -n 1)
           if [ -z "$SETTINGS_FILE" ]; then
-            echo "Error: ZIP ke andar Android project (settings.gradle.kts) nahi mila!"
+            echo "Error: ZIP ke andar settings.gradle.kts nahi mila!"
             exit 1
           fi
           PROJECT_DIR=$(dirname "$SETTINGS_FILE")
@@ -46,14 +46,23 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Generate Wrapper, Test & Build APKs
+      - name: Setup Gradle Wrapper
         working-directory: ${{ env.PROJECT_DIR }}
         run: |
           gradle wrapper --gradle-version 8.7
           chmod +x gradlew
-          ./gradlew testDebugUnitTest --stacktrace
-          ./gradlew assembleDebug --stacktrace
-          ./gradlew assembleRelease --stacktrace
+
+      - name: Run Unit Tests
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: ./gradlew testDebugUnitTest --no-daemon
+
+      - name: Build Debug APK
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Build Release APK
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: ./gradlew assembleRelease --no-daemon
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
